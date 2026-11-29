@@ -8,7 +8,7 @@ use App\Models\Plan;
 use App\Models\Shift;
 use App\Models\Subscription;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Http\Response;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Session;
 
@@ -20,7 +20,7 @@ class SubscriptionController extends Controller
      * tampered or expired links, and the ids are part of what is signed -
      * but they still have to name subscriptions of this plan.
      */
-    public function verifyEmails(Plan $plan)
+    public function verifyEmails(Plan $plan): RedirectResponse
     {
         $this->authorize('show', $plan);
 
@@ -48,7 +48,7 @@ class SubscriptionController extends Controller
      * once; this stays so that links sent before that change keep working
      * until they expire.
      */
-    public function verifyEmail(Plan $plan, Shift $shift, Subscription $subscription)
+    public function verifyEmail(Plan $plan, Shift $shift, Subscription $subscription): RedirectResponse
     {
         $this->authSubscriber($plan, $shift);
         if (! $subscription->isEmailVerified()) {
@@ -64,13 +64,16 @@ class SubscriptionController extends Controller
      * account email - subscribing stays anonymous, so email is the only
      * identity a subscription and a logged-in user share.
      */
-    public function unsubscribeSelf(Plan $plan, Shift $shift)
+    public function unsubscribeSelf(Plan $plan, Shift $shift): RedirectResponse
     {
         $this->authSubscriber($plan, $shift);
 
+        $user = Auth::user();
+        abort_if($user === null, 403);
+
         abort_unless($shift->selfUnsubscribeAllowed(), 403);
 
-        $shift->subscriptions()->where('email', Auth::user()->email)->delete();
+        $shift->subscriptions()->where('email', $user->email)->delete();
 
         Session::flash('info', __('subscription.successfullyRemoved'));
 
@@ -79,10 +82,8 @@ class SubscriptionController extends Controller
 
     /**
      * Remove the specified resource from storage.
-     *
-     * @return Response
      */
-    public function destroy(Plan $plan, Shift $shift, Subscription $subscription)
+    public function destroy(Plan $plan, Shift $shift, Subscription $subscription): RedirectResponse
     {
         // authorized by the 'can:forceDelete,subscription' route middleware
         $subscription->forceDelete();

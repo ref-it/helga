@@ -6,6 +6,8 @@ use App\Models\Plan;
 use App\Models\Shift;
 use App\Models\ShiftCategory;
 use Flux\Flux;
+use Illuminate\Contracts\View\View;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Date;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\Validate;
@@ -58,20 +60,14 @@ class Create extends Component
         $this->end = Date::parse($this->start)->addHour()->format('Y-m-d\TH:i');
     }
 
-    public function render()
+    public function render(): View
     {
-        $groups = Shift::select('group')
-            ->distinct()
-            ->whereBelongsTo($this->plan)
-            ->get()
-            ->count();
         $shift = new Shift;
         $shiftCategories = ShiftCategory::where('plan_id', $this->plan->id)->get();
 
         return view('livewire.shift.create', [
             'plan' => $this->plan,
             'shift' => $shift,
-            'groups' => $groups,
             'shiftCategories' => $shiftCategories,
         ])->title(__('shift.createHeading'));
     }
@@ -85,7 +81,7 @@ class Create extends Component
         $this->category = (string) $category->id;
     }
 
-    public function save()
+    public function save(): RedirectResponse
     {
         $this->authorize('create', [Shift::class, $this->plan]);
         $this->validate();

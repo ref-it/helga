@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 return [
 
     /*
@@ -35,9 +37,9 @@ return [
         'client_id' => env('OIDC_CLIENT_ID'),
         'client_secret' => env('OIDC_CLIENT_SECRET'),
         'redirect' => env('OIDC_REDIRECT_URI'),
-        'scopes' => explode(' ', env('OIDC_SCOPES', 'openid email profile phone groups')),
+        'scopes' => explode(' ', (string) env('OIDC_SCOPES', 'openid email profile phone groups')),
         // members of these OIDC groups get admin rights on every plan
-        'admin_groups' => array_filter(explode(' ', env('OIDC_ADMIN_GROUPS', ''))),
+        'admin_groups' => array_filter(explode(' ', (string) env('OIDC_ADMIN_GROUPS', ''))),
     ],
 
 ];

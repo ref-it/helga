@@ -6,6 +6,8 @@ use App\Models\Plan;
 use App\Models\Shift;
 use App\Models\Subscription;
 use Flux\Flux;
+use Illuminate\Contracts\View\View;
+use Illuminate\Http\RedirectResponse;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\Validate;
 use Livewire\Component;
@@ -35,6 +37,9 @@ class Edit extends Component
     #[Validate('nullable|max:500')]
     public string $comment = '';
 
+    /**
+     * @return array<string, string>
+     */
     protected function messages(): array
     {
         return [
@@ -58,12 +63,12 @@ class Edit extends Component
         $this->comment = (string) $subscription->comment;
     }
 
-    public function render()
+    public function render(): View
     {
         return view('livewire.subscription.edit')->title($this->shift->title);
     }
 
-    public function save()
+    public function save(): RedirectResponse
     {
         $this->authorize('update', $this->subscription);
         $this->validate();

@@ -3,13 +3,14 @@
 namespace App\Livewire;
 
 use App\Models\Plan;
+use Illuminate\Contracts\View\View;
 use Livewire\Component;
 
 class Home extends Component
 {
     public string $search = '';
 
-    public function render()
+    public function render(): View
     {
         $plans = Plan::published()
             ->active()

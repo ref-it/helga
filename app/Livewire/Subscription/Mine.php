@@ -5,6 +5,7 @@ namespace App\Livewire\Subscription;
 use App\Livewire\Concerns\DownloadsCalendar;
 use App\Models\Shift;
 use App\Models\Subscription;
+use Illuminate\Contracts\View\View;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Component;
@@ -47,7 +48,7 @@ class Mine extends Component
         return $this->calendarDownload([$subscription->shift], $subscription->shift->title ?: 'shift');
     }
 
-    public function render()
+    public function render(): View
     {
         $byPlan = $this->subscriptions()
             ->groupBy(fn (Subscription $subscription) => $subscription->shift->plan->id);

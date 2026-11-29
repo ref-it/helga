@@ -6,7 +6,6 @@ use App\Notifications\SendEmailVerification;
 use App\Notifications\SendShiftReminder;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
-use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Notifications\Notifiable;
@@ -14,6 +13,9 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Str;
 
+/**
+ * @property-read Shift $shift
+ */
 #[Fillable([
     'name',
     'phone',
@@ -34,7 +36,7 @@ use Illuminate\Support\Str;
 ])]
 class Subscription extends Model
 {
-    use HasFactory, Notifiable;
+    use Notifiable;
 
     protected function casts(): array
     {
@@ -60,7 +62,7 @@ class Subscription extends Model
      */
     public function sendEmailVerification(): void
     {
-        static::sendEmailVerificationFor(collect([$this]));
+        self::sendEmailVerificationFor(collect([$this]));
     }
 
     /**
@@ -70,8 +72,8 @@ class Subscription extends Model
      * to unsubscribe with later, so - if the plan allows it - the same email
      * also carries a link to unsubscribe from each of the shifts.
      *
-     * @param  Collection<int, Subscription>  $subscriptions  all for the same
-     *                                                        address, created by the same sign-up
+     * @param  Collection<int, covariant Subscription>  $subscriptions  all for the same
+     *                                                                  address, created by the same sign-up
      */
     public static function sendEmailVerificationFor(Collection $subscriptions): void
     {
@@ -111,6 +113,8 @@ class Subscription extends Model
 
     /**
      * Export a subscription
+     *
+     * @return list<mixed>
      */
     public function export(): array
     {
@@ -144,9 +148,9 @@ class Subscription extends Model
     /**
      * Subscription belongs to a shift
      *
-     * @return BelongsTo
+     * @return BelongsTo<Shift, $this>
      */
-    public function shift()
+    public function shift(): BelongsTo
     {
         return $this->belongsTo(Shift::class);
     }

@@ -87,6 +87,8 @@ class Admin extends Component
      * Every group known to the app - accumulated from every user's login,
      * not just the owner's own memberships - plus any group this plan is
      * already shared with (so a stale share stays visible either way).
+     *
+     * @return Collection<int, string>
      */
     private function availableGroups(): Collection
     {

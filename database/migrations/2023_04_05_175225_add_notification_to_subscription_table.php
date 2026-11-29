@@ -27,8 +27,8 @@ class AddNotificationToSubscriptionTable extends Migration
     public function down()
     {
         Schema::table('subscriptions', function (Blueprint $table) {
-          $table->dropCulumn('confirmation');
-          $table->dropCulumn('notification');
+          $table->dropColumn('confirmation');
+          $table->dropColumn('notification');
         });
     }
 }

@@ -7,7 +7,6 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -34,7 +33,7 @@ use Illuminate\Support\Str;
 ])]
 class Plan extends Model
 {
-    use HasFactory, Notifiable;
+    use Notifiable;
 
     protected function casts(): array
     {
@@ -48,6 +47,8 @@ class Plan extends Model
 
     /**
      * Export data to csv
+     *
+     * @param  resource  $csv
      */
     public function export($csv): void
     {
@@ -63,9 +64,9 @@ class Plan extends Model
     /**
      * {@inheritDoc}
      *
-     * @return bool
+     * @param  array<string, mixed>  $options
      */
-    public function save(array $options = [])
+    public function save(array $options = []): bool
     {
         // add a unique public share link for newly created plans
         if (empty($this->view_id)) {
@@ -77,6 +78,8 @@ class Plan extends Model
 
     /**
      * The user who owns and created this plan.
+     *
+     * @return BelongsTo<User, $this>
      */
     public function user(): BelongsTo
     {
@@ -85,6 +88,8 @@ class Plan extends Model
 
     /**
      * OIDC groups this plan's management has been shared with.
+     *
+     * @return HasMany<PlanShare, $this>
      */
     public function sharedGroups(): HasMany
     {
@@ -93,6 +98,8 @@ class Plan extends Model
 
     /**
      * Shift categories defined for this plan.
+     *
+     * @return HasMany<ShiftCategory, $this>
      */
     public function shiftCategories(): HasMany
     {
@@ -101,6 +108,9 @@ class Plan extends Model
 
     /**
      * Scope a query to only plans the owner has published.
+     *
+     * @param  Builder<Plan>  $query
+     * @return Builder<Plan>
      */
     #[Scope]
     protected function published(Builder $query): Builder
@@ -112,6 +122,9 @@ class Plan extends Model
      * Scope a query to only active plans - reachable via their direct link.
      * A deactivated plan is reachable by no one but its owner/shared groups,
      * regardless of published state.
+     *
+     * @param  Builder<Plan>  $query
+     * @return Builder<Plan>
      */
     #[Scope]
     protected function active(Builder $query): Builder
@@ -173,9 +186,9 @@ class Plan extends Model
     /**
      * Get the associated shifts for the plan
      *
-     * @return HasMany
+     * @return HasMany<Shift, $this>
      */
-    public function shifts()
+    public function shifts(): HasMany
     {
         // uncategorized shifts always come first; categories after that are
         // ordered by the start of their earliest shift, and shifts within a
@@ -237,10 +250,8 @@ class Plan extends Model
     /**
      * Route notifications for the mail channel.
      * This is a fix for a laravel problem with the reset mail
-     *
-     * @return string
      */
-    public function routeNotificationForMail()
+    public function routeNotificationForMail(): ?string
     {
         return $this->owner_email;
     }

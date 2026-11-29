@@ -26,6 +26,7 @@
         "barryvdh/laravel-debugbar": "^4.4",
         "driftingly/rector-laravel": "^2.5",
         "fakerphp/faker": "^1.9.1",
+        "larastan/larastan": "^3.14",
         "laravel/pint": "^1.30",
         "laravel/sail": "^1.28",
         "mockery/mockery": "^1.4.4",
@@ -63,6 +64,7 @@
             "@php artisan key:generate --ansi"
         ],
         "lint": "@php vendor/bin/pint --test",
+        "analyse": "@php vendor/bin/phpstan analyse --memory-limit=1G",
         "refactor": "@php vendor/bin/rector process --dry-run",
         "fix": [
             "@php vendor/bin/rector process",

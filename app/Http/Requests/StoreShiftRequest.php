@@ -10,6 +10,8 @@ class StoreShiftRequest extends FormRequest
 {
     /**
      * Get the validation rules that apply to the request.
+     *
+     * @return array<string, mixed>
      */
     public function rules(): array
     {
@@ -32,7 +34,7 @@ class StoreShiftRequest extends FormRequest
      *
      * @return string[]
      */
-    public function messages()
+    public function messages(): array
     {
         return [
             'title.required' => __('shift.titleRequired'),

@@ -2,12 +2,16 @@
 
 namespace App\Models;
 
+use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 
+/**
+ * @property list<string>|null $groups
+ */
 #[Fillable([
     'sub',
     'name',
@@ -24,6 +28,7 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
 ])]
 class User extends Authenticatable
 {
+    /** @use HasFactory<UserFactory> */
     use HasFactory;
 
     protected function casts(): array
@@ -35,6 +40,8 @@ class User extends Authenticatable
 
     /**
      * Plans owned by this user.
+     *
+     * @return HasMany<Plan, $this>
      */
     public function plans(): HasMany
     {
@@ -55,6 +62,6 @@ class User extends Authenticatable
      */
     public function isGlobalAdmin(): bool
     {
-        return count(array_intersect($this->groups ?? [], config('services.openidconnect.admin_groups'))) > 0;
+        return count(array_intersect($this->groups ?? [], config()->array('services.openidconnect.admin_groups'))) > 0;
     }
 }

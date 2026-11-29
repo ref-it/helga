@@ -5,17 +5,15 @@ namespace App\Http\Controllers;
 use App\Http\Requests\StoreShiftRequest;
 use App\Models\Plan;
 use App\Models\Shift;
-use Illuminate\Http\Response;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Session;
 
 class ShiftController extends Controller
 {
     /**
      * Store a newly created shift in storage.
-     *
-     * @return Response
      */
-    public function store(StoreShiftRequest $request, Plan $plan)
+    public function store(StoreShiftRequest $request, Plan $plan): RedirectResponse
     {
         // authorized by the 'can:create,App\Models\Shift,plan' route middleware
         $data = $request->validated();
@@ -27,10 +25,8 @@ class ShiftController extends Controller
 
     /**
      * Remove the specified shift from storage.
-     *
-     * @return Response
      */
-    public function destroy(Plan $plan, Shift $shift)
+    public function destroy(Plan $plan, Shift $shift): RedirectResponse
     {
         // authorized by the 'can:forceDelete,shift' route middleware
         $shift->forceDelete();

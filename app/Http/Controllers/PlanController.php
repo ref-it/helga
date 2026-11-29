@@ -10,8 +10,10 @@ use App\Models\Plan;
 use App\Models\Shift;
 use App\Models\ShiftCategory;
 use App\Support\PlanPdfRenderer;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Auth;
@@ -20,6 +22,7 @@ use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Session;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class PlanController extends Controller
 {
@@ -31,18 +34,19 @@ class PlanController extends Controller
      * is already there, never matched up with it - which silently doubled
      * the plan. Re-importing as a new plan and deleting the old one is the
      * unambiguous way to do the same thing.
-     *
-     * @param  Request  $request
      */
-    public function import(ImportPlanRequest $request)
+    public function import(ImportPlanRequest $request): RedirectResponse
     {
-        if (! $request->file('import')->isValid()) {
-            return abort(500, "Can't upload the file");
+        $file = $request->file('import');
+        if (! $file instanceof UploadedFile || ! $file->isValid()) {
+            abort(500, "Can't upload the file");
+        }
+        $in = fopen($file->getRealPath(), 'r');
+        if ($in === false) {
+            abort(500, "Can't read the file");
         }
         $plan = new Plan;
-        $plan->user_id = Auth::id();
-        $file = $request->file('import');
-        $in = fopen($file->getRealPath(), 'r');
+        $plan->user_id = Auth::user()?->id;
         // placeholders for the not-null columns, so the row can be inserted
         // now - the shifts below need a plan id to hang off, and the real
         // values only arrive with the key/value rows further down the file
@@ -57,7 +61,7 @@ class PlanController extends Controller
         $categoryIds = [];
         // go over all lines and import the data
         while (($data = fgetcsv($in)) !== false) {
-            if (preg_match('/^shift$/', $data[0])) {
+            if ($data[0] === 'shift') {
                 // remove the identifier field
                 array_shift($data);
                 // remove empty field
@@ -80,10 +84,10 @@ class PlanController extends Controller
                 $validator = Validator::make($d, (new StoreShiftRequest)->rules(), (new StoreShiftRequest)->messages());
                 $validData = $validator->validated();
                 $shift = $plan->shifts()->create($validData);
-            } elseif (preg_match('/^subscribed$/', $data[0])) {
+            } elseif ($data[0] === 'subscribed') {
                 // the csv is malformated. We first eed a shift, before we can have a subscriber
                 if ($shift === null) {
-                    return abort(400, 'Invalid csv input');
+                    abort(400, 'Invalid csv input');
                 }
                 // we use empty fields to separte. Find the start of the data
                 $key = 8;
@@ -109,7 +113,7 @@ class PlanController extends Controller
                 $shift->subscriptions()->create($validData);
             } else {
                 // guess the fields from the input!
-                $key = $data[0];
+                $key = (string) $data[0];
                 $value = $data[1];
                 // Plan::export() writes a false boolean as an empty string
                 // via fputcsv for these two fields, not as a literal "0" -
@@ -156,7 +160,7 @@ class PlanController extends Controller
         // matches the shift_categories.name column, so an overlong name is a
         // bad file rather than a failed insert
         if (mb_strlen($name) > 255) {
-            return abort(400, 'Invalid csv input');
+            abort(400, 'Invalid csv input');
         }
         $known[$name] ??= $plan->shiftCategories()->create(['name' => $name])->id;
 
@@ -173,7 +177,7 @@ class PlanController extends Controller
      * With ?template=1, subscriptions are left out entirely, so the result
      * can be re-imported as a fresh, helper-free copy of the plan.
      */
-    public function export(Request $request, Plan $plan)
+    public function export(Request $request, Plan $plan): StreamedResponse
     {
         // authorized by the 'can:manage,plan' route middleware
         $isTemplate = $request->boolean('template');
@@ -190,6 +194,9 @@ class PlanController extends Controller
         $categoryNames = $plan->shiftCategories->pluck('name', 'id');
         $callback = function () use ($plan, $isTemplate, $categoryNames): void {
             $file = fopen('php://output', 'w');
+            if ($file === false) {
+                return;
+            }
             $plan->export($file);
             foreach ($plan->shifts()->get() as $shift) {
                 fputcsv($file, $shift->export($categoryNames));
@@ -282,24 +289,23 @@ class PlanController extends Controller
     /**
      * Cleanup old plans and notify.
      */
-    public function cron(Request $request)
+    public function cron(Request $request): Response
     {
-        $cronKey = $request->input('key', '');
-        $confKey = env('API_KEY', false);
-        if (isset($confKey) && $cronKey === $confKey) {
-            Artisan::call('schichtplan:cleanup');
-            Artisan::call('schichtplan:notify-subscribers');
-        } else {
-            return abort(403);
-        }
+        $cronKey = $request->string('key')->toString();
+        $confKey = config('app.api_key');
+        // an unset or empty API_KEY disables the endpoint entirely
+        abort_unless(is_string($confKey) && $confKey !== '' && hash_equals($confKey, $cronKey), 403);
+
+        Artisan::call('schichtplan:cleanup');
+        Artisan::call('schichtplan:notify-subscribers');
+
+        return response('');
     }
 
     /**
      * Remove the plan from storage.
-     *
-     * @return Response
      */
-    public function destroy(Plan $plan)
+    public function destroy(Plan $plan): RedirectResponse
     {
         $this->authorize('forceDelete', $plan);
         $plan->forceDelete();

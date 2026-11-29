@@ -4,12 +4,14 @@ namespace App\Models;
 
 use App\Support\DescriptionSanitizer;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
-use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Collection;
 
+/**
+ * @property-read Plan $plan
+ */
 #[Fillable([
     'type',
     'title',
@@ -24,8 +26,6 @@ use Illuminate\Support\Collection;
 ])]
 class Shift extends Model
 {
-    use HasFactory;
-
     /**
      * Mirrors the DB column default so that shifts created without an
      * explicit value (CSV import, tests) already have a usable in-memory
@@ -53,7 +53,8 @@ class Shift extends Model
      * someone hand-editing the file can reasonably type. The import resolves
      * it back to an id.
      *
-     * @param  Collection<int, string>  $categoryNames  ShiftCategory id => name
+     * @param  Collection<array-key, string>  $categoryNames  ShiftCategory id => name
+     * @return list<mixed>
      */
     public function export(Collection $categoryNames): array
     {
@@ -67,9 +68,9 @@ class Shift extends Model
     /**
      * {@inheritDoc}
      *
-     * @return bool
+     * @param  array<string, mixed>  $options
      */
-    public function save(array $options = [])
+    public function save(array $options = []): bool
     {
         // Empty types
         if (empty($this->type)) {
@@ -82,9 +83,9 @@ class Shift extends Model
     /**
      * Shift belongs to a plan
      *
-     * @return BelongsTo
+     * @return BelongsTo<Plan, $this>
      */
-    public function plan()
+    public function plan(): BelongsTo
     {
         return $this->belongsTo(Plan::class);
     }
@@ -92,9 +93,9 @@ class Shift extends Model
     /**
      * Shift can have many subscriptions
      *
-     * @return HasMany
+     * @return HasMany<Subscription, $this>
      */
-    public function subscriptions()
+    public function subscriptions(): HasMany
     {
         return $this->hasMany(Subscription::class);
     }

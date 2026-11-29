@@ -4,6 +4,7 @@ namespace App\Livewire\Shift;
 
 use App\Models\Plan;
 use App\Models\Shift;
+use Illuminate\Contracts\View\View;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
 
@@ -29,7 +30,7 @@ class Show extends Component
         $this->shift = $shift;
     }
 
-    public function render()
+    public function render(): View
     {
         return view('livewire.shift.show')->title($this->shift->title);
     }

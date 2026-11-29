@@ -17,14 +17,14 @@ class Localization
      */
     public function handle(Request $request, Closure $next)
     {
-        $fallback = config('app.fallback_locale');
-        $available = array_values(config('app.available_locales'));
+        $fallback = config()->string('app.fallback_locale');
+        $available = array_values(config()->array('app.available_locales'));
 
         // put the fallback first so getPreferredLanguage() lands on it
         // when the browser doesn't ask for any of our available locales
         $locales = array_unique(array_merge([$fallback], $available));
 
-        $locale = $request->getPreferredLanguage($locales);
+        $locale = $request->getPreferredLanguage($locales) ?? $fallback;
 
         App::setLocale($locale);
 

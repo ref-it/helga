@@ -1,12 +1,13 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Policies;
 
 use App\Models\Plan;
 use App\Models\Shift;
 use App\Models\User;
 use Illuminate\Auth\Access\HandlesAuthorization;
-use Illuminate\Auth\Access\Response;
 
 class ShiftPolicy
 {
@@ -22,20 +23,16 @@ class ShiftPolicy
 
     /**
      * Determine whether the user can update the shift.
-     *
-     * @return Response|bool
      */
-    public function update(User $user, Shift $shift)
+    public function update(User $user, Shift $shift): bool
     {
         return $shift->plan->isManageableBy($user);
     }
 
     /**
      * Determine whether the user can permanently delete the shift.
-     *
-     * @return Response|bool
      */
-    public function forceDelete(User $user, Shift $shift)
+    public function forceDelete(User $user, Shift $shift): bool
     {
         return $shift->plan->isManageableBy($user);
     }

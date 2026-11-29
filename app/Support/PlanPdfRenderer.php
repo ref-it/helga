@@ -35,6 +35,9 @@ use Illuminate\Support\Facades\Storage;
  *
  * All positions are in millimetres, matching the DIN 5008 margins the print
  * layout is designed around (see self::MARGIN_LEFT for the punch hole edge).
+ *
+ * @phpstan-type RichWord array{text: string, style: string, underline: bool, strike: bool, href: string, break: bool, space: bool}
+ * @phpstan-type MeasuredWord array{text: string, style: string, underline: bool, strike: bool, href: string, break: bool, space: bool, width: float}
  */
 final class PlanPdfRenderer
 {
@@ -398,7 +401,7 @@ final class PlanPdfRenderer
      * Hyphenation patterns for this render, so they can be switched off around
      * the fields that must not be hyphenated.
      *
-     * @var array<string, int|string>
+     * @var array<string, string>
      */
     private array $hyphenPatterns = [];
 
@@ -411,6 +414,7 @@ final class PlanPdfRenderer
      */
     private array $lineHeightCache = [];
 
+    /** @var Collection<int|string, string> */
     private Collection $categoryNames;
 
     /** How many form fields the sheet has, which decides how the sans is embedded. */
@@ -527,7 +531,7 @@ final class PlanPdfRenderer
      * A missing file is not an error: the export still works, it just breaks
      * lines worse.
      *
-     * @return array<string, int|string>
+     * @return array<string, string>
      */
     private function hyphenationPatterns(): array
     {
@@ -1449,6 +1453,9 @@ final class PlanPdfRenderer
         return $this->measure('Xg', $this->contentWidth) + self::HEAD_PADDING_BOTTOM;
     }
 
+    /**
+     * @param  array<string, array{x: float, width: float, label: string}>  $columns
+     */
     private function drawTableHead(array $columns): void
     {
         $top = $this->cursorY;
@@ -1643,7 +1650,7 @@ final class PlanPdfRenderer
      * Opens a structure element. Everything drawn until the matching endTag()
      * is attached to it, which is what gives the document its reading order.
      *
-     * @param  array<string, string|int>  $attr
+     * @param  array<string, string>  $attr
      */
     private function beginTag(string $role, ?string $alt = null, array $attr = [], bool $required = false): void
     {
@@ -1666,7 +1673,7 @@ final class PlanPdfRenderer
     }
 
     /**
-     * @param  array<string, string|float>  $style
+     * @param  array{lineWidth?: float, lineColor?: string, fillColor?: string}  $style
      */
     private function pushStyle(array $style): void
     {
@@ -1794,7 +1801,7 @@ final class PlanPdfRenderer
      * styles of the words between them. An <a> keeps its text; the export
      * carries no link annotations either way.
      *
-     * @return list<array{tag: string, list: int, quote: int, quoteIndent: float, ordered: bool, marker: string, indent: float, words: list<array{text: string, style: string, underline: bool, strike: bool, href: string, break: bool, space: bool}>}>
+     * @return list<array{tag: string, list: int, quote: int, quoteIndent: float, ordered: bool, marker: string, indent: float, words: list<RichWord>}>
      */
     private function richBlocks(string $html): array
     {
@@ -1817,7 +1824,7 @@ final class PlanPdfRenderer
     }
 
     /**
-     * @param  list<array{tag: string, list: int, quote: int, quoteIndent: float, ordered: bool, marker: string, indent: float, words: list<array<string, mixed>>}>  $blocks
+     * @param  list<array{tag: string, list: int, quote: int, quoteIndent: float, ordered: bool, marker: string, indent: float, words: list<RichWord>}>  $blocks
      */
     private function collectRichBlocks(DOMNode $node, array &$blocks, int $quote, float $indent, float $quoteIndent): void
     {
@@ -1895,7 +1902,7 @@ final class PlanPdfRenderer
 
     /**
      * @param  array{style: string, underline: bool, strike: bool, href: string}  $state
-     * @param  list<array<string, mixed>>  $words
+     * @param  list<RichWord>  $words
      * @param  array{break: bool, space: bool}  $flow
      * @return array{break: bool, space: bool}
      */
@@ -2097,7 +2104,7 @@ final class PlanPdfRenderer
     }
 
     /**
-     * @param  array{tag: string, list: int, quote: int, quoteIndent: float, ordered: bool, marker: string, indent: float, words: list<array<string, mixed>>}  $block
+     * @param  array{tag: string, list: int, quote: int, quoteIndent: float, ordered: bool, marker: string, indent: float, words: list<RichWord>}  $block
      */
     private function drawRichBlock(array $block, float $size): void
     {
@@ -2151,7 +2158,7 @@ final class PlanPdfRenderer
                 );
                 $this->endTag();
                 $this->beginTag('LBody');
-            } elseif ($index === 0 && ! $item) {
+            } elseif ($index === 0) {
                 $this->beginTag('P');
             }
 
@@ -2161,8 +2168,8 @@ final class PlanPdfRenderer
                     self::MARGIN_LEFT + $block['indent'],
                     $this->cursorY,
                     $available,
-                    underline: $word['underline'] === true,
-                    strike: $word['strike'] === true,
+                    underline: $word['underline'],
+                    strike: $word['strike'],
                 );
                 $this->breakMode(false, false);
             } else {
@@ -2202,8 +2209,8 @@ final class PlanPdfRenderer
      * natural width - stretching it would leave a hole rather than a straight
      * edge.
      *
-     * @param  list<array<string, mixed>>  $words
-     * @return list<array{words: list<array<string, mixed>>, justify: bool}>
+     * @param  list<RichWord>  $words
+     * @return list<array{words: list<MeasuredWord>, justify: bool}>
      */
     private function breakRichLines(array $words, float $available, float $size): array
     {
@@ -2243,7 +2250,7 @@ final class PlanPdfRenderer
      * style: the library justifies each of them to the target width handed to
      * it, and the gaps between runs are advanced here.
      *
-     * @param  list<array<string, mixed>>  $line
+     * @param  list<MeasuredWord>  $line
      */
     private function drawRichLine(array $line, float $x, float $available, float $size, bool $justify): void
     {
@@ -2432,7 +2439,7 @@ final class PlanPdfRenderer
     /**
      * The text of a run, with a space only where one stood in the markup.
      *
-     * @param  list<array<string, mixed>>  $words
+     * @param  list<RichWord>  $words
      */
     private function richRunText(array $words): string
     {
@@ -2451,7 +2458,7 @@ final class PlanPdfRenderer
     /**
      * How many spaces inside a run can take a share of the slack.
      *
-     * @param  list<array<string, mixed>>  $words
+     * @param  list<RichWord>  $words
      */
     private function richRunGaps(array $words): int
     {

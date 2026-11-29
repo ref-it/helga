@@ -93,6 +93,13 @@ return [
     'env' => env('APP_ENV', 'production'),
 
     /*
+    | Shared secret the /cron endpoint expects as its ?key= parameter. Empty
+    | disables the endpoint.
+    */
+
+    'api_key' => env('API_KEY'),
+
+    /*
     |--------------------------------------------------------------------------
     | Application Debug Mode
     |--------------------------------------------------------------------------

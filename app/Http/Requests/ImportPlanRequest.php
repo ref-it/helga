@@ -10,6 +10,8 @@ class ImportPlanRequest extends FormRequest
 {
     /**
      * Get the validation rules that apply to the request.
+     *
+     * @return array<string, mixed>
      */
     public function rules(): array
     {
@@ -24,7 +26,7 @@ class ImportPlanRequest extends FormRequest
      *
      * @return string[]
      */
-    public function messages()
+    public function messages(): array
     {
         return [
             'import.required' => __('plan.importRequired'),

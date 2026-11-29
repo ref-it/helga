@@ -8,6 +8,8 @@ use App\Models\Plan;
 use App\Models\Shift;
 use App\Models\ShiftCategory;
 use Flux\Flux;
+use Illuminate\Contracts\View\View;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Date;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\Validate;
@@ -54,7 +56,7 @@ class Edit extends Component
         $this->plan = $plan;
         $this->shift = $shift;
         $this->title = $shift->title;
-        $this->description = $shift->description;
+        $this->description = $shift->description ?? '';
         $this->start = Date::parse($shift->start)->format('Y-m-d\TH:i');
         $this->end = Date::parse($shift->end)->format('Y-m-d\TH:i');
         $this->team_size = $shift->team_size;
@@ -64,7 +66,7 @@ class Edit extends Component
         $this->category = (string) $shift->type;
     }
 
-    public function render()
+    public function render(): View
     {
         $shiftCategories = ShiftCategory::where('plan_id', $this->plan->id)->get();
 
@@ -84,7 +86,7 @@ class Edit extends Component
         $this->category = (string) $category->id;
     }
 
-    public function save()
+    public function save(): RedirectResponse
     {
         $this->authorize('update', $this->shift);
         $this->validate();

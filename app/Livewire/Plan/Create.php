@@ -4,6 +4,8 @@ namespace App\Livewire\Plan;
 
 use App\Models\Plan;
 use Flux\Flux;
+use Illuminate\Contracts\View\View;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Validate;
 use Livewire\Component;
@@ -22,10 +24,13 @@ class Create extends Component
     #[Validate('nullable|regex:/[0-9\s]{10,15}/')]
     public string $contact_phone = '';
 
-    public $allow_unsubscribe = false;
+    public bool $allow_unsubscribe = false;
 
-    public $show_subscriber_names = false;
+    public bool $show_subscriber_names = false;
 
+    /**
+     * @return array<string, string>
+     */
     protected function messages(): array
     {
         return [
@@ -34,21 +39,24 @@ class Create extends Component
         ];
     }
 
-    public function render()
+    public function render(): View
     {
         return view('livewire.plan.create')->title(__('plan.heading'));
     }
 
-    public function save()
+    public function save(): RedirectResponse
     {
         // route requires auth:oidc - only logged-in users reach this
         $this->validate();
 
+        $user = Auth::user();
+        abort_if($user === null, 403);
+
         $plan = Plan::create([
-            'user_id' => Auth::id(),
+            'user_id' => $user->id,
             'title' => $this->title,
             'description' => $this->description,
-            'owner_email' => Auth::user()->email,
+            'owner_email' => $user->email,
             'contact_email' => $this->contact_email,
             'contact_phone' => $this->contact_phone,
             'allow_unsubscribe' => $this->allow_unsubscribe,

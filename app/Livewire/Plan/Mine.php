@@ -3,6 +3,7 @@
 namespace App\Livewire\Plan;
 
 use App\Models\Plan;
+use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Component;
 use Livewire\WithPagination;
@@ -19,9 +20,10 @@ class Mine extends Component
         $this->resetPage('sharedPage');
     }
 
-    public function render()
+    public function render(): View
     {
         $user = Auth::user();
+        abort_if($user === null, 403);
 
         $owned = $user->plans()
             ->with('shifts.subscriptions')

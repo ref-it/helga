@@ -6,13 +6,20 @@ use App\Models\Plan;
 use App\Models\Shift;
 use App\Models\Subscription;
 use Flux\Flux;
+use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
 
+/**
+ * @property-read EloquentCollection<int, Shift> $shifts
+ * @property-read bool $requiresHealthCertificate
+ * @property-read bool $requiresClothingSize
+ */
 class Create extends Component
 {
     #[Locked]
@@ -83,6 +90,9 @@ class Create extends Component
         return $this->shifts->contains('requires_clothing_size', true);
     }
 
+    /**
+     * @return array<string, mixed>
+     */
     protected function rules(): array
     {
         return [
@@ -102,6 +112,9 @@ class Create extends Component
         ];
     }
 
+    /**
+     * @return array<string, string>
+     */
     protected function messages(): array
     {
         return [
@@ -116,7 +129,7 @@ class Create extends Component
         ];
     }
 
-    public function mount(Plan $plan, ?Shift $shift = null)
+    public function mount(Plan $plan, ?Shift $shift = null): void
     {
         // anonymous users can subscribe to a shift they have the link to,
         // but only once the plan has been published - we can't use auth
@@ -138,7 +151,9 @@ class Create extends Component
             if ($shift->hasEnded()) {
                 Flux::toast(variant: 'danger', text: __('subscription.enoughSubscription'));
 
-                return $this->redirectRoute('plan.show', ['plan' => $plan], navigate: true);
+                $this->redirectRoute('plan.show', ['plan' => $plan], navigate: true);
+
+                return;
             }
 
             $this->shiftIds = [$shift->id];
@@ -148,7 +163,9 @@ class Create extends Component
             if ($this->shiftIds === []) {
                 Flux::toast(variant: 'danger', text: __('subscription.enoughSubscription'));
 
-                return $this->redirectRoute('plan.show', ['plan' => $plan], navigate: true);
+                $this->redirectRoute('plan.show', ['plan' => $plan], navigate: true);
+
+                return;
             }
         }
 
@@ -181,8 +198,6 @@ class Create extends Component
                     ->value('phone') ?? '');
             }
         }
-
-        return null;
     }
 
     public function refreshCaptcha(): void
@@ -191,13 +206,13 @@ class Create extends Component
         $this->captcha = '';
     }
 
-    public function render()
+    public function render(): View
     {
         return view('livewire.subscription.create')
             ->title(__('subscription.subscribe').': '.$this->plan->title);
     }
 
-    public function save()
+    public function save(): RedirectResponse
     {
         $user = Auth::user();
 

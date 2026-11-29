@@ -8,12 +8,16 @@ use App\Models\OidcSession;
 use App\Models\Plan;
 use App\Models\User;
 use Illuminate\Contracts\Routing\ResponseFactory;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Session;
 use Laravel\Socialite\Facades\Socialite;
+use LogicException;
+use SocialiteProviders\OpenIDConnect\Provider;
+use Symfony\Component\HttpFoundation\RedirectResponse as SymfonyRedirectResponse;
 use Throwable;
 
 class OidcController extends Controller
@@ -27,7 +31,7 @@ class OidcController extends Controller
      * here itself after hitting a protected route), in which case that
      * takes precedence.
      */
-    public function redirect(Request $request)
+    public function redirect(Request $request): SymfonyRedirectResponse
     {
         if (! $request->session()->has('url.intended')) {
             $previousPath = parse_url((string) $request->headers->get('referer'), PHP_URL_PATH);
@@ -37,16 +41,16 @@ class OidcController extends Controller
             }
         }
 
-        return Socialite::driver('openidconnect')->redirect();
+        return $this->provider()->redirect();
     }
 
     /**
      * Handle the OIDC provider callback, log the user in and record the
      * session so it can later be torn down by a back-channel logout.
      */
-    public function callback(Request $request)
+    public function callback(Request $request): RedirectResponse
     {
-        $oidcUser = Socialite::driver('openidconnect')->user();
+        $oidcUser = $this->provider()->user();
 
         $groups = $oidcUser->groups ?? [];
 
@@ -54,8 +58,8 @@ class OidcController extends Controller
             ['sub' => $oidcUser->id],
             [
                 'name' => $oidcUser->name,
-                'given_name' => $oidcUser->given_name,
-                'family_name' => $oidcUser->family_name,
+                'given_name' => $oidcUser->user['given_name'] ?? null,
+                'family_name' => $oidcUser->user['family_name'] ?? null,
                 'email' => $oidcUser->email,
                 // standard OIDC claim, only present if the "phone" scope was
                 // granted and the provider has a (verified) number on file
@@ -92,7 +96,7 @@ class OidcController extends Controller
      * too - otherwise logging in again would silently reauthenticate them
      * without a login prompt.
      */
-    public function logout(Request $request)
+    public function logout(Request $request): SymfonyRedirectResponse
     {
         // read before the session is torn down below - it doesn't depend on
         // it, but doing this first keeps the "where are we going" and
@@ -109,12 +113,25 @@ class OidcController extends Controller
         $request->session()->regenerateToken();
 
         try {
-            return Socialite::driver('openidconnect')->logout($idToken, $redirectUrl);
+            return $this->provider()->logout($idToken, $redirectUrl);
         } catch (Throwable $e) {
             Log::warning('Could not reach the OIDC provider for RP-initiated logout', ['error' => $e->getMessage()]);
 
             return redirect($redirectUrl);
         }
+    }
+
+    /**
+     * The configured Socialite OIDC driver.
+     */
+    private function provider(): Provider
+    {
+        $provider = Socialite::driver('openidconnect');
+        if (! $provider instanceof Provider) {
+            throw new LogicException('The openidconnect Socialite driver is not the OpenID Connect provider');
+        }
+
+        return $provider;
     }
 
     /**
@@ -167,12 +184,12 @@ class OidcController extends Controller
     {
         $logoutToken = $request->input('logout_token');
 
-        if (! $logoutToken) {
+        if (! is_string($logoutToken) || $logoutToken === '') {
             return response('', 400);
         }
 
         try {
-            $payload = Socialite::driver('openidconnect')->verifyLogoutToken($logoutToken);
+            $payload = $this->provider()->verifyLogoutToken($logoutToken);
         } catch (Throwable $e) {
             Log::warning('Rejected OIDC back-channel logout token', ['error' => $e->getMessage()]);
 

@@ -46,11 +46,12 @@ class ShiftCalendar
             // name is valid.
             ->productIdentifier((string) config('app.name', 'HELGA'))
             // the times go in as UTC instants, which need no VTIMEZONE
-            ->withoutAutoTimezoneComponents()
-            // Says the file publishes appointments rather than inviting
-            // anyone to one - without it a mail client may take the
-            // attachment for an ordinary file instead of an entry to add.
-            ->appendProperty(TextProperty::create('METHOD', 'PUBLISH'));
+            ->withoutAutoTimezoneComponents();
+        // Says the file publishes appointments rather than inviting anyone to
+        // one - without it a mail client may take the attachment for an
+        // ordinary file instead of an entry to add. Not chained: it returns
+        // the base Component type, which would hide Calendar's own methods.
+        $calendar->appendProperty(TextProperty::create('METHOD', 'PUBLISH'));
 
         if ($name !== null) {
             $calendar->name($name);

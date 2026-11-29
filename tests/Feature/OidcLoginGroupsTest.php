@@ -2,9 +2,9 @@
 
 use App\Models\Group;
 use App\Models\User;
-use Laravel\Socialite\Contracts\Provider;
 use Laravel\Socialite\Facades\Socialite;
 use SocialiteProviders\Manager\OAuth2\User as SocialiteUser;
+use SocialiteProviders\OpenIDConnect\Provider;
 
 function fakeOidcLogin(array $groups, string $sub = 'sub-123', ?string $phoneNumber = null): void
 {

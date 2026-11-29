@@ -7,6 +7,8 @@ namespace App\Livewire\Subscription;
 use App\Models\Plan;
 use App\Models\Shift;
 use Flux\Flux;
+use Illuminate\Contracts\View\View;
+use Illuminate\Http\RedirectResponse;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
 
@@ -36,12 +38,12 @@ class ConfirmRemove extends Component
         $this->confirmation = $confirmation;
     }
 
-    public function render()
+    public function render(): View
     {
         return view('livewire.subscription.confirm-remove')->title($this->shift->title);
     }
 
-    public function confirm()
+    public function confirm(): RedirectResponse
     {
         if ($this->shift->selfUnsubscribeAllowed()) {
             foreach ($this->shift->subscriptions as $subscription) {

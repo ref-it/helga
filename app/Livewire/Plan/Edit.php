@@ -8,10 +8,12 @@ use App\Models\Plan;
 use Flux\Flux;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Contracts\View\View;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\Validate;
 use Livewire\Component;
+use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 use Livewire\WithFileUploads;
 
 class Edit extends Component
@@ -49,7 +51,7 @@ class Edit extends Component
     public ?string $existingLogo = null;
 
     #[Validate('nullable|image:allow_svg|max:2048')]
-    public $newLogo;
+    public ?TemporaryUploadedFile $newLogo = null;
 
     public function mount(Plan $plan): void
     {
@@ -71,6 +73,9 @@ class Edit extends Component
         $this->existingLogo = null;
     }
 
+    /**
+     * @return array<string, string>
+     */
     protected function messages(): array
     {
         return [
@@ -89,14 +94,14 @@ class Edit extends Component
         return view('livewire.plan.edit')->title($this->plan->title);
     }
 
-    public function save()
+    public function save(): RedirectResponse
     {
         $this->authorize('update', $this->plan);
         $this->validate();
 
         $logo = $this->plan->logo;
 
-        if ($this->newLogo) {
+        if ($this->newLogo instanceof TemporaryUploadedFile) {
             if ($logo) {
                 Storage::disk('public')->delete($logo);
             }

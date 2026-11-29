@@ -19,7 +19,7 @@ class Controller extends BaseController
      * Anonymous user can just subscribe to a known plan and shift, but only
      * once the plan is published (or they're its owner/a shared-group member)
      */
-    protected function authSubscriber(Plan $plan, Shift $shift)
+    protected function authSubscriber(Plan $plan, Shift $shift): void
     {
         // anonymous user can subscribe to the plan they have the link to
         // we can't use auth Policies for this integrity check

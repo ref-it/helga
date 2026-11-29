@@ -60,7 +60,7 @@ class PlanController extends Controller
         // is only created once. Starts out empty because the plan is new
         $categoryIds = [];
         // go over all lines and import the data
-        while (($data = fgetcsv($in)) !== false) {
+        while (($data = fgetcsv($in, escape: '\\')) !== false) {
             if ($data[0] === 'shift') {
                 // remove the identifier field
                 array_shift($data);
@@ -199,10 +199,10 @@ class PlanController extends Controller
             }
             $plan->export($file);
             foreach ($plan->shifts()->get() as $shift) {
-                fputcsv($file, $shift->export($categoryNames));
+                fputcsv($file, $shift->export($categoryNames), escape: '\\');
                 if (! $isTemplate) {
                     foreach ($shift->subscriptions()->get() as $sub) {
-                        fputcsv($file, $sub->export());
+                        fputcsv($file, $sub->export(), escape: '\\');
                     }
                 }
             }

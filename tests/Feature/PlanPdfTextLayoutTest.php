@@ -38,7 +38,7 @@ function pdfContent(string $pdf): string
  */
 function leftMarginPt(): float
 {
-    $margin = (new ReflectionClass(PlanPdfRenderer::class))->getConstants()['MARGIN_LEFT'];
+    $margin = new ReflectionClass(PlanPdfRenderer::class)->getConstants()['MARGIN_LEFT'];
 
     return $margin * 72 / 25.4;
 }

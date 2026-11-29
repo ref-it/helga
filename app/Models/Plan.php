@@ -52,13 +52,13 @@ class Plan extends Model
      */
     public function export($csv): void
     {
-        fputcsv($csv, ['title', $this->title]);
-        fputcsv($csv, ['description', $this->description]);
-        fputcsv($csv, ['contact_email', $this->contact_email]);
-        fputcsv($csv, ['contact_phone', $this->contact_phone]);
-        fputcsv($csv, ['owner_email', $this->owner_email]);
-        fputcsv($csv, ['allow_unsubscribe', $this->allow_unsubscribe]);
-        fputcsv($csv, ['show_subscriber_names', $this->show_subscriber_names]);
+        fputcsv($csv, ['title', $this->title], escape: '\\');
+        fputcsv($csv, ['description', $this->description], escape: '\\');
+        fputcsv($csv, ['contact_email', $this->contact_email], escape: '\\');
+        fputcsv($csv, ['contact_phone', $this->contact_phone], escape: '\\');
+        fputcsv($csv, ['owner_email', $this->owner_email], escape: '\\');
+        fputcsv($csv, ['allow_unsubscribe', $this->allow_unsubscribe], escape: '\\');
+        fputcsv($csv, ['show_subscriber_names', $this->show_subscriber_names], escape: '\\');
     }
 
     /**

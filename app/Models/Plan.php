@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\Csv;
 use App\Support\DescriptionSanitizer;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
@@ -52,13 +53,13 @@ class Plan extends Model
      */
     public function export($csv): void
     {
-        fputcsv($csv, ['title', $this->title], escape: '\\');
-        fputcsv($csv, ['description', $this->description], escape: '\\');
-        fputcsv($csv, ['contact_email', $this->contact_email], escape: '\\');
-        fputcsv($csv, ['contact_phone', $this->contact_phone], escape: '\\');
-        fputcsv($csv, ['owner_email', $this->owner_email], escape: '\\');
-        fputcsv($csv, ['allow_unsubscribe', $this->allow_unsubscribe], escape: '\\');
-        fputcsv($csv, ['show_subscriber_names', $this->show_subscriber_names], escape: '\\');
+        Csv::write($csv, ['title', $this->title]);
+        Csv::write($csv, ['description', $this->description]);
+        Csv::write($csv, ['contact_email', $this->contact_email]);
+        Csv::write($csv, ['contact_phone', $this->contact_phone]);
+        Csv::write($csv, ['owner_email', $this->owner_email]);
+        Csv::write($csv, ['allow_unsubscribe', $this->allow_unsubscribe]);
+        Csv::write($csv, ['show_subscriber_names', $this->show_subscriber_names]);
     }
 
     /**

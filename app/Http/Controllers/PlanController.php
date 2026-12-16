@@ -9,6 +9,7 @@ use App\Http\Requests\UpdatePlanRequest;
 use App\Models\Plan;
 use App\Models\Shift;
 use App\Models\ShiftCategory;
+use App\Support\Csv;
 use App\Support\PlanPdfRenderer;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -60,7 +61,7 @@ class PlanController extends Controller
         // is only created once. Starts out empty because the plan is new
         $categoryIds = [];
         // go over all lines and import the data
-        while (($data = fgetcsv($in, escape: '\\')) !== false) {
+        while (($data = Csv::read($in)) !== false) {
             if ($data[0] === 'shift') {
                 // remove the identifier field
                 array_shift($data);
@@ -199,10 +200,10 @@ class PlanController extends Controller
             }
             $plan->export($file);
             foreach ($plan->shifts()->get() as $shift) {
-                fputcsv($file, $shift->export($categoryNames), escape: '\\');
+                Csv::write($file, $shift->export($categoryNames));
                 if (! $isTemplate) {
                     foreach ($shift->subscriptions()->get() as $sub) {
-                        fputcsv($file, $sub->export(), escape: '\\');
+                        Csv::write($file, $sub->export());
                     }
                 }
             }

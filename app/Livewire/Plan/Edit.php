@@ -5,11 +5,14 @@ declare(strict_types=1);
 namespace App\Livewire\Plan;
 
 use App\Models\Plan;
+use App\Support\SvgSanitizer;
 use Flux\Flux;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\Validate;
 use Livewire\Component;
@@ -102,10 +105,12 @@ class Edit extends Component
         $logo = $this->plan->logo;
 
         if ($this->newLogo instanceof TemporaryUploadedFile) {
+            // stored first, so a rejected file leaves the old logo alone
+            $newLogo = $this->storeLogo($this->newLogo);
             if ($logo) {
                 Storage::disk('public')->delete($logo);
             }
-            $logo = $this->newLogo->store('plan-logos', 'public');
+            $logo = $newLogo;
         } elseif ($this->existingLogo === null && $logo) {
             Storage::disk('public')->delete($logo);
             $logo = null;
@@ -125,5 +130,29 @@ class Edit extends Component
         Flux::toast(variant: 'success', text: __('plan.successfullyUpdated'));
 
         return to_route('plan.manage', $this->plan);
+    }
+
+    /**
+     * Store an uploaded logo and return its path. An SVG is sanitized before
+     * it reaches the public disk - see {@see SvgSanitizer} for why.
+     */
+    private function storeLogo(TemporaryUploadedFile $file): string
+    {
+        // the same guess store() derives the file extension from, and so what
+        // the web server will serve the file as
+        if ($file->guessExtension() !== 'svg') {
+            return (string) $file->store('plan-logos', 'public');
+        }
+
+        $svg = resolve(SvgSanitizer::class)->clean((string) $file->get());
+
+        if ($svg === null) {
+            throw ValidationException::withMessages(['newLogo' => __('plan.logoInvalid')]);
+        }
+
+        $path = 'plan-logos/'.Str::random(40).'.svg';
+        Storage::disk('public')->put($path, $svg);
+
+        return $path;
     }
 }

@@ -34,9 +34,9 @@ class OidcController extends Controller
     public function redirect(Request $request): SymfonyRedirectResponse
     {
         if (! $request->session()->has('url.intended')) {
-            $previousPath = parse_url((string) $request->headers->get('referer'), PHP_URL_PATH);
+            $previousPath = $this->refererPath($request);
 
-            if (is_string($previousPath) && $previousPath !== '' && $previousPath !== '/login') {
+            if ($previousPath !== null && $previousPath !== '/login') {
                 $request->session()->put('url.intended', url($previousPath));
             }
         }
@@ -135,6 +135,25 @@ class OidcController extends Controller
     }
 
     /**
+     * The path of the page the visitor came from, or null if that was not a
+     * page of this app. Any site can link here and so choose the referer.
+     */
+    private function refererPath(Request $request): ?string
+    {
+        $referer = parse_url((string) $request->headers->get('referer'));
+
+        if (! is_array($referer) || strcasecmp($referer['host'] ?? '', $request->getHost()) !== 0) {
+            return null;
+        }
+
+        $path = $referer['path'] ?? '';
+
+        // url() returns a path starting with "//" unchanged, and a browser
+        // reads that as a link to another host
+        return $path === '' || str_starts_with($path, '//') ? null : $path;
+    }
+
+    /**
      * The page to return to after logout: the one the visitor came from, if
      * it'll actually still be visible to them once logged out (an active
      * plan or another always-public page) - otherwise the home page, since
@@ -142,9 +161,9 @@ class OidcController extends Controller
      */
     private function safeLogoutRedirectUrl(Request $request): string
     {
-        $path = parse_url((string) $request->headers->get('referer'), PHP_URL_PATH);
+        $path = $this->refererPath($request);
 
-        if (! is_string($path) || ! $this->isPublicPath($path)) {
+        if ($path === null || ! $this->isPublicPath($path)) {
             return route('home');
         }
 

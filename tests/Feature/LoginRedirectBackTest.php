@@ -41,3 +41,17 @@ test('logging in with no intended URL falls back to the default destination', fu
 
     $this->get(route('oidc.callback'))->assertRedirect(route('plan.mine'));
 });
+
+test('a referer that could lead to another site is not used as the intended URL', function (string $referer): void {
+    fakeOidcLogin([]);
+
+    $this->get(route('login'), ['referer' => $referer]);
+    expect(session()->has('url.intended'))->toBeFalse();
+
+    $this->get(route('oidc.callback'))->assertRedirect(route('plan.mine'));
+})->with([
+    'another site' => 'https://evil.example/plans/mine',
+    'another site with a protocol-relative path' => 'https://evil.example//evil.example/phish',
+    'this site with a protocol-relative path' => fn (): string => url('/').'//evil.example/phish',
+    'not a URL' => '//',
+]);

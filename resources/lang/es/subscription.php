@@ -47,4 +47,7 @@ return [
     'someShiftsTaken' => '{1} Un turno ya estaba ocupado y se ha omitido.|[2,*] :count turnos ya estaban ocupados y se han omitido.',
     'verifyEmailIntroMany' => 'Te has inscrito en los siguientes turnos con este correo electrónico. Por favor, confirma que te pertenece.',
     'unsubscribeLinkIntroMany' => 'Si más adelante quieres darte de baja de alguno de estos turnos, puedes hacerlo con estos enlaces:',
+    'alreadySubscribed' => 'Este correo electrónico ya está inscrito',
+    'someShiftsJoined' => '{1} Este correo electrónico ya estaba inscrito en un turno, que se ha omitido.|[2,*] Este correo electrónico ya estaba inscrito en :count turnos, que se han omitido.',
+    'tooManySignups' => '{1} Demasiadas inscripciones. Inténtalo de nuevo en un minuto.|[2,*] Demasiadas inscripciones. Inténtalo de nuevo en :count minutos.',
 ];

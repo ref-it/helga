@@ -362,4 +362,17 @@ return [
 
     'reminders_enabled' => env('REMINDERS_ENABLED', false),
 
+    /*
+    |--------------------------------------------------------------------------
+    | Sign-up Limit
+    |--------------------------------------------------------------------------
+    |
+    | How many anonymous sign-ups one IP address may make per hour, 0 for no
+    | limit. Visitors sharing an address share the limit - so does everyone,
+    | if the app runs behind a reverse proxy it does not trust.
+    |
+    */
+
+    'signup_limit_per_ip' => env('SIGNUP_LIMIT_PER_IP', 60),
+
 ];

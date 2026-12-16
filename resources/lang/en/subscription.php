@@ -58,4 +58,7 @@ return [
     'someShiftsTaken' => '{1} One shift had been taken in the meantime and was skipped.|[2,*] :count shifts had been taken in the meantime and were skipped.',
     'verifyEmailIntroMany' => 'You signed up for the following shifts with this email address. Please confirm it belongs to you.',
     'unsubscribeLinkIntroMany' => 'If you ever want to unsubscribe from one of these shifts again, you can do so via these links:',
+    'alreadySubscribed' => 'This email address is already signed up',
+    'someShiftsJoined' => '{1} This email address was already signed up for one shift, which was skipped.|[2,*] This email address was already signed up for :count shifts, which were skipped.',
+    'tooManySignups' => '{1} Too many sign-ups. Please try again in a minute.|[2,*] Too many sign-ups. Please try again in :count minutes.',
 ];

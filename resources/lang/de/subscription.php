@@ -58,4 +58,7 @@ return [
     'someShiftsTaken' => '{1} Eine Schicht war inzwischen besetzt und wurde übersprungen.|[2,*] :count Schichten waren inzwischen besetzt und wurden übersprungen.',
     'verifyEmailIntroMany' => 'Du hast dich mit dieser E-Mail-Adresse für die folgenden Schichten eingetragen. Bitte bestätige, dass sie dir gehört.',
     'unsubscribeLinkIntroMany' => 'Falls du dich später wieder von einer dieser Schichten austragen möchtest, kannst du das über diese Links tun:',
+    'alreadySubscribed' => 'Mit dieser E-Mail-Adresse besteht bereits eine Anmeldung',
+    'someShiftsJoined' => '{1} Für eine Schicht bestand mit dieser E-Mail-Adresse bereits eine Anmeldung, sie wurde übersprungen.|[2,*] Für :count Schichten bestand mit dieser E-Mail-Adresse bereits eine Anmeldung, sie wurden übersprungen.',
+    'tooManySignups' => '{1} Zu viele Anmeldungen. Bitte versuche es in einer Minute erneut.|[2,*] Zu viele Anmeldungen. Bitte versuche es in :count Minuten erneut.',
 ];

@@ -10,6 +10,7 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Locked;
@@ -22,6 +23,12 @@ use Livewire\Component;
  */
 class Create extends Component
 {
+    /**
+     * How many anonymous sign-ups per hour may name the same address. Each
+     * one emails it, and whoever fills in the form may not be its owner.
+     */
+    private const int SIGNUPS_PER_ADDRESS = 5;
+
     #[Locked]
     public Plan $plan;
 
@@ -229,6 +236,10 @@ class Create extends Component
 
         try {
             $this->validate();
+
+            if (! $user) {
+                $this->enforceSignupLimits();
+            }
         } catch (ValidationException $e) {
             // the captcha token is consumed by every check attempt, so a fresh
             // image is required before the user can submit again
@@ -252,6 +263,19 @@ class Create extends Component
             return to_route('plan.show', ['plan' => $this->plan]);
         }
 
+        // one slot per address and shift - the plan page already hides the
+        // button for logged-in visitors, but not from an open form or a guest
+        $joined = $open->filter(fn (Shift $shift): bool => $this->isJoined($shift));
+        $open = $open->diff($joined);
+
+        if ($open->isEmpty()) {
+            if (! $user) {
+                $this->refreshCaptcha();
+            }
+
+            throw ValidationException::withMessages(['email' => __('subscription.alreadySubscribed')]);
+        }
+
         // a logged-in visitor's email is their account's own, already
         // trusted via the OIDC login - anonymous visitors must confirm theirs
         $isVerified = $user && $this->email !== '';
@@ -271,7 +295,7 @@ class Create extends Component
             'clothing_size' => $this->clothing_size !== '' ? $this->clothing_size : null,
         ]));
 
-        $skipped = $this->shifts->count() - $subscriptions->count();
+        $skipped = $this->shifts->count() - $subscriptions->count() - $joined->count();
 
         if (! $user) {
             // one sign-up, one email - it confirms the address for every
@@ -287,11 +311,56 @@ class Create extends Component
                 : __('subscription.successfullyCreatedMany', ['count' => $subscriptions->count()]));
         }
 
+        if ($joined->isNotEmpty()) {
+            Flux::toast(variant: 'warning', text: trans_choice('subscription.someShiftsJoined', $joined->count()));
+        }
+
         if ($skipped > 0) {
             Flux::toast(variant: 'warning', text: __('subscription.someShiftsTaken', ['count' => $skipped]));
         }
 
         return to_route('plan.show', ['plan' => $this->plan]);
+    }
+
+    /**
+     * Whether the entered address already holds a slot of the given shift.
+     */
+    private function isJoined(Shift $shift): bool
+    {
+        return $this->email !== '' && $shift->subscriptions->contains(
+            fn (Subscription $subscription): bool => mb_strtolower((string) $subscription->email) === mb_strtolower($this->email)
+        );
+    }
+
+    /**
+     * Count this anonymous sign-up against the hourly limits for its address
+     * and its sender, and reject it once either is used up.
+     *
+     * @throws ValidationException
+     */
+    private function enforceSignupLimits(): void
+    {
+        $limits = [
+            'signup-address:'.hash('sha256', mb_strtolower($this->email)) => self::SIGNUPS_PER_ADDRESS,
+        ];
+
+        $perIp = (int) config('app.signup_limit_per_ip');
+        if ($perIp > 0) {
+            $limits['signup-ip:'.request()->ip()] = $perIp;
+        }
+
+        foreach ($limits as $key => $max) {
+            if (RateLimiter::tooManyAttempts($key, $max)) {
+                throw ValidationException::withMessages(['email' => trans_choice(
+                    'subscription.tooManySignups',
+                    (int) ceil(RateLimiter::availableIn($key) / 60),
+                )]);
+            }
+        }
+
+        foreach (array_keys($limits) as $key) {
+            RateLimiter::hit($key, 3600);
+        }
     }
 
     /**

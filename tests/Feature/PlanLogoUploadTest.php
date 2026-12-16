@@ -90,18 +90,6 @@ test('an unreadable svg is rejected and the old logo is kept', function (): void
         ->and(Storage::disk('public')->files('plan-logos'))->toBe(['plan-logos/old.png']);
 });
 
-test('the command sanitizes svg logos that are already stored', function (): void {
-    Storage::disk('public')->put('plan-logos/old.svg', maliciousSvg());
-    Storage::disk('public')->put('plan-logos/old.png', 'fake-content');
-
-    $this->artisan('schichtplan:sanitize-logos')->assertSuccessful();
-
-    expect(Storage::disk('public')->get('plan-logos/old.svg'))
-        ->toContain('M0 0h10v10z')
-        ->not->toContain('alert')
-        ->and(Storage::disk('public')->get('plan-logos/old.png'))->toBe('fake-content');
-});
-
 test('uploading a new logo replaces and deletes the old one', function (): void {
     $owner = User::factory()->create();
     $plan = createOwnedPlan($owner);

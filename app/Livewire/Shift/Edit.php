@@ -79,6 +79,8 @@ class Edit extends Component
 
     public function createCategory(): void
     {
+        $this->authorize('create', [Shift::class, $this->plan]);
+
         $category = ShiftCategory::create([
             'name' => $this->searchCategory,
             'plan_id' => $this->plan->id,

@@ -80,7 +80,7 @@ Route::get('/plans/{plan}/export', [PlanController::class, 'export'])
 Route::get('/plans/{plan}/export/pdf', [PlanController::class, 'exportPdf'])
     ->middleware(['auth', 'can:manage,plan'])->name('plan.export.pdf');
 Route::get('/plans/{plan}/export/pdf/shift/{shift}', [PlanController::class, 'exportShiftPdf'])
-    ->middleware(['auth', 'can:manage,plan'])->name('plan.shift.export.pdf');
+    ->middleware(['auth', 'can:manage,plan'])->scopeBindings()->name('plan.shift.export.pdf');
 Route::get('/plans/{plan}/export/pdf/category/{category}', [PlanController::class, 'exportCategoryPdf'])
     ->middleware(['auth', 'can:manage,plan'])->name('plan.category.export.pdf');
 // an import always creates a new plan (see PlanController::import), so there
@@ -97,25 +97,29 @@ Route::delete('/plans/{plan}', [PlanController::class, 'destroy'])
 
 /**
  * Edit plan shifts.
+ *
+ * The policies only look at the shift or subscription itself, so every route
+ * naming one below a plan needs scopeBindings(): without it, the plan in the
+ * URL could be anyone's.
  */
 Route::get('/plans/{plan}/shift/create', App\Livewire\Shift\Create::class)
     ->middleware(['auth', 'can:create,App\Models\Shift,plan'])->name('plan.shift.create');
 Route::post('/plans/{plan}/shift', [ShiftController::class, 'store'])
     ->middleware(['auth', 'can:create,App\Models\Shift,plan'])->name('plan.shift.store');
 Route::get('/plans/{plan}/shift/{shift}/edit', ShiftEdit::class)
-    ->middleware(['auth', 'can:update,shift'])->name('plan.shift.edit');
+    ->middleware(['auth', 'can:update,shift'])->scopeBindings()->name('plan.shift.edit');
 Route::delete('/plans/{plan}/shift/{shift}', [ShiftController::class, 'destroy'])
-    ->middleware(['auth', 'can:forceDelete,shift'])->name('plan.shift.destroy');
+    ->middleware(['auth', 'can:forceDelete,shift'])->scopeBindings()->name('plan.shift.destroy');
 Route::get('/plans/{plan}/shift/{shift}/subscriptions', ShiftSubscriptions::class)
-    ->middleware(['auth', 'can:view,plan'])->name('plan.shift.subscriptions');
+    ->middleware(['auth', 'can:view,plan'])->scopeBindings()->name('plan.shift.subscriptions');
 
 /**
  * Edit subscription
  */
 Route::get('/plans/{plan}/shift/{shift}/{subscription}/edit', Edit::class)
-    ->middleware(['auth', 'can:update,subscription'])->name('plan.shift.subscription.edit');
+    ->middleware(['auth', 'can:update,subscription'])->scopeBindings()->name('plan.shift.subscription.edit');
 Route::delete('/plans/{plan}/shift/{shift}/{subscription}', [SubscriptionController::class, 'destroy'])
-    ->middleware(['auth', 'can:forceDelete,subscription'])->name('plan.shift.subscription.destroy');
+    ->middleware(['auth', 'can:forceDelete,subscription'])->scopeBindings()->name('plan.shift.subscription.destroy');
 
 /*****************************************
  *  Routes for everybody (need view_id) - anonymous, unaffected by login

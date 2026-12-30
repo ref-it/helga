@@ -1,13 +1,15 @@
-<flux:navbar class="flex h-[4rem] shrink-0 items-center gap-x-4 border-b border-zinc-200 dark:border-zinc-700 bg-zinc-100 dark:bg-zinc-800 px-4 sm:gap-x-6 sm:px-6 lg:px-8 z-10 print:hidden">
+<flux:navbar class="flex h-[4rem] shrink-0 items-center gap-x-4 border-b border-zinc-200 dark:border-zinc-700 bg-zinc-100 dark:bg-zinc-800 px-6 sm:gap-x-6 sm:px-8 {{ auth()->guest() ? 'lg:px-0' : '' }} z-10 print:hidden">
     <flux:sidebar.toggle class="lg:hidden" icon="menu" />
-    {{-- guests have no sidebar on wide screens, so the brand sits here instead --}}
+    {{-- guests have no sidebar on wide screens, so the brand sits here instead; the wrapper then
+         takes over the navbar's padding, so it lines up with the page content --}}
     @guest
-        <div class="flex w-full max-w-7xl mx-auto sm:px-6 lg:px-8">
+        <div class="flex w-full max-w-7xl mx-auto lg:px-8">
             <a wire:navigate href="/" class="hidden lg:flex items-center">
                 @include('partials.brand')
             </a>
     @endguest
-    <div class="flex items-center gap-x-2 ml-auto">
+    {{-- -mr-1 offsets the profile button's own padding, so the avatar itself sits on the content edge --}}
+    <div class="flex items-center gap-x-2 ml-auto -mr-1">
         <flux:dropdown>
             @auth
                 <flux:profile :chevron="false" avatar="{{ auth()->user()->avatar }}" avatar:name="{{ auth()->user()->name }}" />
